@@ -145,6 +145,14 @@ async function initDb() {
     UNIQUE(user_id, concert_id)
   )`);
 
+  db.run(`CREATE TABLE IF NOT EXISTS user_wish_concerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    concert_id INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, concert_id)
+  )`);
+
   db.run(`CREATE TABLE IF NOT EXISTS admins (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,

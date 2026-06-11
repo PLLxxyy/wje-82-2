@@ -11,6 +11,7 @@ import SameCityUsers from './pages/SameCityUsers.jsx';
 import Tickets from './pages/Tickets.jsx';
 import TicketDetail from './pages/TicketDetail.jsx';
 import CreateTicket from './pages/CreateTicket.jsx';
+import Concerts from './pages/Concerts.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import AdminPosts from './pages/AdminPosts.jsx';
@@ -28,6 +29,7 @@ function Navbar({ user, onLogout }) {
       {user && (
         <ul className="navbar-nav">
           <li><Link to="/" className={isActive('/') ? 'active' : ''}>首页</Link></li>
+          <li><Link to="/concerts" className={isActive('/concerts') ? 'active' : ''}>演唱会</Link></li>
           <li><Link to="/tickets" className={isActive('/tickets') ? 'active' : ''}>二手票</Link></li>
           <li><Link to="/same-city" className={isActive('/same-city') ? 'active' : ''}>同城同好</Link></li>
           <li><Link to="/messages" className={isActive('/messages') ? 'active' : ''}>私信</Link></li>
@@ -112,6 +114,11 @@ function App() {
           <Route path="/" element={
             <ProtectedRoute user={user}>
               <Home user={user} />
+            </ProtectedRoute>
+          } />
+          <Route path="/concerts" element={
+            <ProtectedRoute user={user}>
+              <Concerts user={user} />
             </ProtectedRoute>
           } />
           <Route path="/user/:id" element={

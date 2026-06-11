@@ -105,6 +105,11 @@ export function transformUserProfile(data) {
       artistName: c.artist_name,
       concertDate: c.concert_date
     })),
+    wishConcerts: (data.wishConcerts || []).map(c => ({
+      ...c,
+      artistName: c.artist_name,
+      concertDate: c.concert_date
+    })),
     posts: data.posts.map(transformPost)
   };
 }

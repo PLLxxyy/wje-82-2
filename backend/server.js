@@ -173,7 +173,21 @@ app.get('/api/concerts', (req, res) => {
     if (city) { sql += ' AND c.city LIKE ?'; params.push(`%${city}%`); }
     sql += ' ORDER BY c.concert_date DESC';
     const concerts = dbAll(sql, params);
-    res.json(concerts);
+
+    const filterArtists = dbAll('SELECT DISTINCT a.id, a.name FROM concerts c JOIN artists a ON c.artist_id = a.id ORDER BY a.name');
+    const filterCities = dbAll('SELECT DISTINCT c.city FROM concerts c ORDER BY c.city');
+
+    const token = req.headers['authorization']?.replace('Bearer ', '');
+    let wishedIds = [];
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        const rows = dbAll('SELECT concert_id FROM user_wish_concerts WHERE user_id = ?', [decoded.id]);
+        wishedIds = rows.map(r => r.concert_id);
+      } catch (e) {}
+    }
+
+    res.json({ concerts, artists: filterArtists, cities: filterCities, wishedIds });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -202,6 +216,41 @@ app.get('/api/user/artists', authenticate, (req, res) => {
       [userId]
     );
     res.json(artists);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/api/user/concerts/wish', authenticate, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { concertId } = req.body;
+    const existing = dbGet('SELECT id FROM user_wish_concerts WHERE user_id = ? AND concert_id = ?', [userId, concertId]);
+    let wished;
+    if (existing) {
+      dbRun('DELETE FROM user_wish_concerts WHERE id = ?', [existing.id]);
+      wished = false;
+    } else {
+      dbRun('INSERT OR IGNORE INTO user_wish_concerts (user_id, concert_id) VALUES (?, ?)', [userId, concertId]);
+      wished = true;
+    }
+    res.json({ wished });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.get('/api/user/wish-concerts', authenticate, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const concerts = dbAll(`
+      SELECT c.*, a.name as artist_name FROM user_wish_concerts uwc
+      JOIN concerts c ON uwc.concert_id = c.id
+      JOIN artists a ON c.artist_id = a.id
+      WHERE uwc.user_id = ?
+      ORDER BY c.concert_date DESC
+    `, [userId]);
+    res.json(concerts);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -471,6 +520,14 @@ app.get('/api/users/:id', (req, res) => {
       WHERE uc.user_id = ? AND uc.status = 'attended'
       ORDER BY c.concert_date DESC
     `, [userId]);
+
+    const wishConcerts = dbAll(`
+      SELECT c.*, a.name as artist_name FROM user_wish_concerts uwc
+      JOIN concerts c ON uwc.concert_id = c.id
+      JOIN artists a ON c.artist_id = a.id
+      WHERE uwc.user_id = ?
+      ORDER BY c.concert_date DESC
+    `, [userId]);
     
     const posts = dbAll(`
       SELECT p.*, 
@@ -486,7 +543,7 @@ app.get('/api/users/:id', (req, res) => {
       post.images = dbAll('SELECT image_url FROM post_images WHERE post_id = ?', [post.id]);
     }
     
-    res.json({ user, concerts, posts });
+    res.json({ user, concerts, wishConcerts, posts });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

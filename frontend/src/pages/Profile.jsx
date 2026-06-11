@@ -9,6 +9,7 @@ function Profile({ currentUser }) {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [concerts, setConcerts] = useState([]);
+  const [wishConcerts, setWishConcerts] = useState([]);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const isOwnProfile = currentUser && currentUser.id === parseInt(id);
@@ -20,6 +21,7 @@ function Profile({ currentUser }) {
         const transformedData = transformUserProfile(response.data);
         setUser(transformedData.user);
         setConcerts(transformedData.concerts || []);
+        setWishConcerts(transformedData.wishConcerts || []);
         setPosts(transformedData.posts || []);
       } catch (error) {
         console.error('获取用户信息失败:', error);
@@ -119,7 +121,38 @@ function Profile({ currentUser }) {
       </div>
 
       <div className="profile-section">
-        <h3>📝 发布的动态</h3>
+        <h3>� 想去的演唱会</h3>
+        {wishConcerts.length > 0 ? (
+          <div className="concert-list">
+            {wishConcerts.map((concert) => {
+              const date = formatDate(concert.concert_date);
+              return (
+                <div key={concert.id} className="concert-item">
+                  <div className="concert-date">
+                    <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{date.day}</div>
+                    <div style={{ fontSize: '12px' }}>{date.month}月</div>
+                    <div style={{ fontSize: '10px', opacity: '0.8' }}>{date.year}</div>
+                  </div>
+                  <div className="concert-details">
+                    <h4>{concert.title}</h4>
+                    <p style={{ color: '#e74c3c', fontWeight: '500', marginBottom: '5px' }}>{concert.artistName}</p>
+                    <p>🏟️ {concert.venue}</p>
+                    <p>📍 {concert.city}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="empty-state" style={{ padding: '30px' }}>
+            <div style={{ fontSize: '48px', marginBottom: '15px', opacity: 0.5 }}>💡</div>
+            <p>还没有想去的演唱会</p>
+          </div>
+        )}
+      </div>
+
+      <div className="profile-section">
+        <h3>�📝 发布的动态</h3>
         {posts.length > 0 ? (
           <div>
             {posts.map((post) => (
